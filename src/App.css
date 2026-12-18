@@ -159,9 +159,9 @@ article a:not(.action):hover { color: #96311c; }
 }
 .route-portrait {
   position: absolute;
-  left: calc(814 / 1672 * 100%);
-  top: calc(830 / 941 * 100%);
-  transform: translate(calc(-50% - var(--offset, 0) * (50% + 18px)), -50%);
+  top: 0;
+  left: 0;
+  will-change: transform;
   pointer-events: none;
   width: min(14cqh, 52px);
   height: min(14cqh, 52px);
@@ -183,16 +183,43 @@ article a:not(.action):hover { color: #96311c; }
 .thanks .links { margin-top: 4px; font-size: 14px; gap: 4px 16px; }
 .thanks .links a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
 #closing .action { padding: 12px 21px; margin-top: 20px; font-size: 14px; }
+.storm, .snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 650ms ease-in-out;
+}
+.storm {
+  background: linear-gradient(165deg, #344c69, #7591a6 53%, #152b45),
+    url('./assets/ridge.webp') center / 100% 100%;
+  background-blend-mode: color;
+  box-shadow: inset 0 24vh 30vh -14vh #152c47cc;
+}
+.scene[data-storm="true"] :is(.storm, .snow) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .snow {
+    inset: -160px -48px 0 0;
+    background: url('./assets/snow.svg') repeat;
+    animation: flurry 4s linear infinite paused;
+  }
+  .scene[data-storm="true"] .snow { animation-play-state: running; }
+}
+@keyframes flurry {
+  to { transform: translate3d(0, 160px, 0); }
+}
 .plane {
   position: absolute;
   z-index: 1;
-  top: 15%;
-  font-size: 56px;
+  top: 18%;
+  left: 36%;
+  width: clamp(54px, 6vw, 88px);
+  filter: drop-shadow(0 3px 5px #142534aa);
   animation: fly 3s ease-in-out forwards;
 }
 @keyframes fly {
-  from { transform: translate(35vw,15vh) rotate(-20deg); }
-  to { transform: translate(105vw,-10vh); }
+  from { transform: translate(-20vw, 13vh) rotate(14deg); }
+  to { transform: translate(70vw, -6vh); }
 }
 
 @media (max-aspect-ratio: 6/5), (max-width: 760px) {
@@ -218,6 +245,9 @@ article a:not(.action):hover { color: #96311c; }
   section[inert] article {
     opacity: 0;
     pointer-events: none;
+  }
+  #title article {
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
   }
   .byline { gap: 12px; }
   article p:not(.date) { line-height: 1.45; }

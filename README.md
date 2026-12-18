@@ -33,4 +33,4 @@ To deploy, publish the contents of `dist/` to a static host.
 
 - Edit chapter text and project links in `STOPS` in `src/App.jsx`. Keep each chapter after the introduction paired with a matching entry in `route`.
 - Adjust the layout and animations in `src/App.css`. Global styles and reduced motion rules live in `src/index.css`.
-- The two images live in `src/assets/`. The trail coordinates follow the 1672 × 941 landscape in `ridge.png`. The introduction and moving marker share `portrait.png`.
+- The two images live in `src/assets/`. The trail coordinates follow the 1672 × 941 landscape in `ridge.webp`. The introduction and moving marker share `portrait.webp`.

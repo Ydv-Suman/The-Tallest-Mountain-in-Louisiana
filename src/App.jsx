@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 
-import mountain from './assets/ridge.png'
-import climberPortrait from './assets/portrait.png'
+import mountain from './assets/ridge.webp'
+import climberPortrait from './assets/portrait.webp'
 import './App.css'
 
 // ── Stop data ──
@@ -104,9 +104,11 @@ const route = [
 
 function MountainScene({ current, flying, paths, portrait, go }) {
   return (
-    <div className="scene">
+    <div className="scene" data-storm={STOPS[current].id === 'rejections'}>
       <div className="landscape">
         <img className="mountain-background" src={mountain} alt="A Himalayan peak lit by sunrise above a rocky ridge" />
+        <div className="storm" aria-hidden="true" />
+        <div className="snow" aria-hidden="true" />
         <svg viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
           {route.map(([, , label, curve], i) => {
             const [startX, startY] = route[i - 1] || [814, 830]
@@ -131,7 +133,13 @@ function MountainScene({ current, flying, paths, portrait, go }) {
           </button>
         ))}
       </div>
-      {flying && <span className="plane" aria-hidden="true">✈︎</span>}
+      {flying && (
+        <svg className="plane" viewBox="0 0 64 64" aria-hidden="true">
+          <path fill="white" d="M2 22 62 5 38 59 27 39 14 48 17 33Z" />
+          <path fill="#a2bbd0" d="M17 33 62 5 24 37 14 48Z" />
+          <path fill="#638298" d="M14 48 24 37 27 39Z" />
+        </svg>
+      )}
     </div>
   )
 }
@@ -205,37 +213,44 @@ export default function App() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const lengths = paths.current.map(path => path.getTotalLength())
 
+    let offsets
+    let active = -1
+
     function resize() {
+      offsets = sections.current.map(section => section.offsetTop)
       setPinned(getComputedStyle(sections.current[0].firstElementChild).position === 'fixed')
       update()
     }
 
     function update() {
       const scroll = Math.max(0, window.scrollY)
-      const stops = sections.current
       const segment = Math.max(0, Math.min(route.length - 1,
-        stops.findLastIndex(section => section.offsetTop <= scroll)))
-      const start = stops[segment].offsetTop
-      const distance = stops[segment + 1].offsetTop - start
-      const fraction = Math.min(1, (scroll - start) / distance)
-      const step = reduced.matches ? Math.round(fraction) : fraction
-      setCurrent(segment + Math.round(fraction))
+        offsets.findLastIndex(top => top <= scroll)))
+      const distance = offsets[segment + 1] - offsets[segment]
+      const fraction = Math.min(1, (scroll - offsets[segment]) / distance)
+      const next = segment + Math.round(fraction)
+      if (active !== next) {
+        active = next
+        setCurrent(next)
+      }
 
-      // Follow the same SVG curve as the trail, leaving the date visible.
+      // Move on the compositor without changing the portrait's layout box.
+      const step = reduced.matches ? Math.round(fraction) : fraction
       const point = paths.current[segment].getPointAtLength(lengths[segment] * step)
-      const style = portrait.current.style
-      style.left = `${100 * point.x / 1672}%`
-      style.top = `${100 * point.y / 941}%`
-      style.setProperty('--offset', Math.min(1, segment + step))
+      const shift = Math.min(1, segment + step)
+      portrait.current.style.transform = `translate3d(
+        calc(${100 * point.x / 1672}cqw - ${50 + shift * 50}% - ${18 * shift}px),
+        calc(${100 * point.y / 941}cqh - 50%), 0)`
     }
     reduced.addEventListener('change', update)
     resize()
     window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', resize)
+    const observer = new ResizeObserver(resize)
+    sections.current.forEach(section => observer.observe(section))
     return () => {
       reduced.removeEventListener('change', update)
       window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', resize)
+      observer.disconnect()
     }
   }, [])
 
