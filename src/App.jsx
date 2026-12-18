@@ -36,7 +36,7 @@ const STOPS = [
   },
   {
     id: 'atlas',
-    month: 'June to November',
+    month: 'June to August',
     title: 'Code from a phone',
     text: 'I learned Spring Boot in May and June, then worked on Atlas, a coding workspace for iOS and Android.',
     standaloneLinks: {
@@ -102,6 +102,25 @@ const route = [
   [1440, 185, 'Dec', 'C1510 243 1390 220 1440 185'],
 ]
 
+// Find where the rendered curve crosses the perpendicular bisector of its pins.
+// The SVG scales independently in each axis, so compare distances in screen pixels.
+function halfwayLength(path, length) {
+  const matrix = path.getScreenCTM()
+  const at = distance => path.getPointAtLength(distance).matrixTransform(matrix)
+  const start = at(0)
+  const end = at(length)
+  let low = 0
+  let high = length
+  for (let i = 0; i < 14; i++) {
+    const mid = (low + high) / 2
+    const point = at(mid)
+    const distance = pin => Math.hypot(point.x - pin.x, point.y - pin.y)
+    if (distance(start) < distance(end)) low = mid
+    else high = mid
+  }
+  return (low + high) / 2
+}
+
 function MountainScene({ current, flying, paths, portrait, go }) {
   return (
     <div className="scene">
@@ -127,6 +146,7 @@ function MountainScene({ current, flying, paths, portrait, go }) {
             aria-label={STOPS[i + 1].title}
             aria-current={current === i + 1 ? 'step' : undefined}
             style={{ left: `${100 * x / 1672}%`, top: `${100 * y / 941}%` }}>
+            <i className="pin" aria-hidden="true" />
             <span>{label}</span>
           </button>
         ))}
@@ -213,10 +233,17 @@ export default function App() {
 
     let offsets
     let active = -1
+    const phone = window.matchMedia('(width < 900px)')
+    let pinnedLayout
+    let midpoints
 
     function resize() {
       offsets = sections.current.map(section => section.offsetTop)
-      setPinned(getComputedStyle(sections.current[0].firstElementChild).position === 'fixed')
+      pinnedLayout = getComputedStyle(sections.current[0].firstElementChild).position === 'fixed'
+      setPinned(pinnedLayout)
+      midpoints = phone.matches
+        ? paths.current.map((path, i) => halfwayLength(path, lengths[i]))
+        : null
       update()
     }
 
@@ -232,13 +259,43 @@ export default function App() {
         setCurrent(next)
       }
 
-      // Move on the compositor without changing the portrait's layout box.
-      const step = reduced.matches ? Math.round(fraction) : fraction
-      const point = paths.current[segment].getPointAtLength(lengths[segment] * step)
-      const shift = Math.min(1, segment + step)
-      portrait.current.style.transform = `translate3d(
-        calc(${100 * point.x / 1672}cqw - ${50 + shift * 50}% - ${18 * shift}px),
-        calc(${100 * point.y / 941}cqh - 50%), 0)`
+      // Dead zone: avatar stays on pin for 0.25 screens on each side.
+      // Moves only during the middle 0.5 of each segment.
+      let avatarFraction
+      if (reduced.matches) {
+        avatarFraction = Math.round(fraction)
+      } else if (fraction <= 0.25) {
+        avatarFraction = 0
+      } else if (fraction >= 0.75) {
+        avatarFraction = 1
+      } else {
+        avatarFraction = (fraction - 0.25) / 0.5
+      }
+
+      const length = lengths[segment]
+      let travel = length * avatarFraction
+      if (midpoints) {
+        const middle = midpoints[segment]
+        travel = avatarFraction <= 0.5
+          ? middle * (2 * avatarFraction)
+          : middle + (length - middle) * (2 * avatarFraction - 1)
+      }
+      const point = paths.current[segment].getPointAtLength(travel)
+
+      if (midpoints) {
+        portrait.current.style.transform = `translate3d(
+          calc(${100 * point.x / 1672}cqw - 50%),
+          calc(${100 * point.y / 941}cqh - 50%), 0)`
+      } else if (pinnedLayout) {
+        portrait.current.style.transform = `translate3d(
+          calc(${100 * point.x / 1672}cqw - 42px),
+          calc(${100 * point.y / 941}cqh - 14px), 0)`
+      } else {
+        const shift = Math.min(1, segment + avatarFraction)
+        portrait.current.style.transform = `translate3d(
+          calc(${100 * point.x / 1672}cqw - ${50 + shift * 50}% - ${18 * shift}px),
+          calc(${100 * point.y / 941}cqh - 50%), 0)`
+      }
     }
     reduced.addEventListener('change', update)
     resize()
