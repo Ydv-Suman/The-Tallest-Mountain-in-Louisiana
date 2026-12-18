@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+html {
+  scroll-snap-type: y proximity;
+  scroll-behavior: smooth;
+  background: #fff8ed;
+  color: #142534;
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
