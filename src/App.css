@@ -183,31 +183,6 @@ article a:not(.action):hover { color: #96311c; }
 .thanks .links { margin-top: 4px; font-size: 14px; gap: 4px 16px; }
 .thanks .links a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
 #closing .action { padding: 12px 21px; margin-top: 20px; font-size: 14px; }
-.storm, .snow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 650ms ease-in-out;
-}
-.storm {
-  background: linear-gradient(165deg, #344c69, #7591a6 53%, #152b45),
-    url('./assets/ridge.webp') center / 100% 100%;
-  background-blend-mode: color;
-  box-shadow: inset 0 24vh 30vh -14vh #152c47cc;
-}
-.scene[data-storm="true"] :is(.storm, .snow) { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .snow {
-    inset: -160px -48px 0 0;
-    background: url('./assets/snow.svg') repeat;
-    animation: flurry 4s linear infinite paused;
-  }
-  .scene[data-storm="true"] .snow { animation-play-state: running; }
-}
-@keyframes flurry {
-  to { transform: translate3d(0, 160px, 0); }
-}
 .plane {
   position: absolute;
   z-index: 1;

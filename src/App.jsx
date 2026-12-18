@@ -104,11 +104,9 @@ const route = [
 
 function MountainScene({ current, flying, paths, portrait, go }) {
   return (
-    <div className="scene" data-storm={STOPS[current].id === 'rejections'}>
+    <div className="scene">
       <div className="landscape">
         <img className="mountain-background" src={mountain} alt="A Himalayan peak lit by sunrise above a rocky ridge" />
-        <div className="storm" aria-hidden="true" />
-        <div className="snow" aria-hidden="true" />
         <svg viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
           {route.map(([, , label, curve], i) => {
             const [startX, startY] = route[i - 1] || [814, 830]
